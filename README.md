@@ -42,6 +42,7 @@ In berichten kun je een woord **dik** maken door het tussen `**twee sterretjes**
 - Open de schermpagina in een browser in kioskmodus, bijvoorbeeld op een Raspberry Pi:
   `chromium --kiosk --noerrdialogs --disable-infobars http://localhost:3000/`
 - Op een tablet: open de pagina en tik één keer om volledig scherm te krijgen. De pagina vraagt de browser om het scherm aan te houden.
+- **Android-tablet met [Fully Kiosk Browser](https://www.fully-kiosk.com)** (aanrader): zet als *Start URL* de volledige link mét `?sleutel=…`, zet *Kiosk Mode*, *Keep Screen On* en *Start on Boot* aan, en zet onder *Advanced Web Settings* de **JavaScript Interface** aan (Plus-licentie). Dan regelt het scherm zelf de helderheid: overdag en 's nachts apart instelbaar in `/beheer` → Instellingen. In andere browsers doet die instelling niets.
 - Het scherm haalt elke 20 seconden nieuwe gegevens op en blijft het laatst bekende tonen als de verbinding even weg is. Een klein rood stipje rechtsonder betekent dat de server al meer dan 10 minuten niet bereikt is.
 - Als je de schermpagina bijwerkt, herlaadt het scherm zichzelf.
 

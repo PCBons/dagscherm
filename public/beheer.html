@@ -149,6 +149,11 @@
           <label>Bericht in beeld (sec.) <input type="number" id="berichtSeconden" min="5" max="3600"></label>
           <label>Foto in beeld (sec.) <input type="number" id="fotoSeconden" min="5" max="3600"></label>
         </div>
+        <div class="rij">
+          <label><span>Helderheid overdag: <span id="helderheidDagWaarde"></span>%</span> <input type="range" id="helderheidDag" min="0" max="100" step="5"></label>
+          <label><span>Helderheid 's nachts: <span id="helderheidNachtWaarde"></span>%</span> <input type="range" id="helderheidNacht" min="0" max="100" step="5"></label>
+        </div>
+        <p class="hint">Helderheid werkt alleen op een tablet met Fully Kiosk Browser (JavaScript-interface aan). In andere browsers heeft dit geen effect.</p>
         <div><button class="knop" id="instOpslaan" type="button">Opslaan</button></div>
       </section>
     </div>
@@ -342,12 +347,20 @@ $('locOpslaan').addEventListener('click', () =>
 function vulInstellingen() {
   const i = data.instellingen;
   for (const k of ['nachtAan', 'klokTonen', 'fotosTonen']) $(k).checked = i[k];
-  for (const k of ['nachtVan', 'nachtTot', 'nachtTekst', 'berichtSeconden', 'fotoSeconden']) $(k).value = i[k];
+  for (const k of ['nachtVan', 'nachtTot', 'nachtTekst', 'berichtSeconden', 'fotoSeconden', 'helderheidDag', 'helderheidNacht']) $(k).value = i[k];
+  toonHelderheid();
 }
+function toonHelderheid() {
+  $('helderheidDagWaarde').textContent = $('helderheidDag').value;
+  $('helderheidNachtWaarde').textContent = $('helderheidNacht').value;
+}
+$('helderheidDag').addEventListener('input', toonHelderheid);
+$('helderheidNacht').addEventListener('input', toonHelderheid);
 $('instOpslaan').addEventListener('click', () => actie(() => api('PUT', '/api/instellingen', {
   nachtAan: $('nachtAan').checked, klokTonen: $('klokTonen').checked, fotosTonen: $('fotosTonen').checked,
   nachtVan: $('nachtVan').value, nachtTot: $('nachtTot').value, nachtTekst: $('nachtTekst').value,
   berichtSeconden: Number($('berichtSeconden').value), fotoSeconden: Number($('fotoSeconden').value),
+  helderheidDag: Number($('helderheidDag').value), helderheidNacht: Number($('helderheidNacht').value),
 }), 'Instellingen opgeslagen'));
 
 // ---------- bericht-formulier ----------

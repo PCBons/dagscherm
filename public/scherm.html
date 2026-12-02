@@ -159,8 +159,21 @@ const diaFotos = () => (data.instellingen.fotosTonen ? data.fotos.filter((f) => 
 
 let handtekening = null, positie = 0, fotoPositie = 0, opFoto = false, getoond = null, tot = 0, wisselId = 0;
 
+// Schermhelderheid regelen, alleen in Fully Kiosk Browser met de JavaScript-interface aan.
+// In andere browsers bestaat `fully` niet en gebeurt hier niets.
+let laatsteHelderheid = null;
+function helderheid() {
+  if (PREVIEW || typeof fully === 'undefined' || typeof fully.setScreenBrightness !== 'function') return;
+  const i = data.instellingen;
+  const procent = document.body.classList.contains('nacht') ? i.helderheidNacht : i.helderheidDag;
+  const waarde = Math.round((procent ?? 100) / 100 * 255);
+  if (waarde === laatsteHelderheid) return;
+  try { fully.setScreenBrightness(waarde); laatsteHelderheid = waarde; } catch {}
+}
+
 function tick() {
   if (!data) return;
+  helderheid();
   const t = nu();
   const lijst = berichtDia(t);
   const h = lijst.map((d) => d.sleutel).join('|');

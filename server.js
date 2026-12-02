@@ -46,6 +46,8 @@ const STANDAARD = {
     fotosTonen: true,
     berichtSeconden: 40,
     fotoSeconden: 15,
+    helderheidDag: 100,   // procent; alleen op een tablet met Fully Kiosk Browser
+    helderheidNacht: 10,
   },
 };
 
@@ -179,6 +181,13 @@ function controleerInstellingen(i) {
     if (i[k] !== undefined) {
       const n = Math.round(Number(i[k]));
       if (!(n >= 5 && n <= 3600)) throw fout(400, 'Kies een aantal seconden tussen 5 en 3600.');
+      h[k] = n;
+    }
+  }
+  for (const k of ['helderheidDag', 'helderheidNacht']) {
+    if (i[k] !== undefined) {
+      const n = Math.round(Number(i[k]));
+      if (!(n >= 0 && n <= 100)) throw fout(400, 'Kies een helderheid tussen 0 en 100%.');
       h[k] = n;
     }
   }
