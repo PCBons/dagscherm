@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dagscherm · beheer</title>
+<style>
+  :root {
+    --bg:#f4f2ee; --kaart:#fff; --ink:#1f1f1f; --zacht:#6a665f; --rand:#e2ded6;
+    --accent:#2f5d50; --accent-licht:#e4eeea; --geel:#efd978; --rood:#a33a2a;
+    --r:14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  h1, h2, h3 { margin: 0; line-height: 1.2; }
+  h2 { font-size: 1.2rem; }
+  a { color: var(--accent); }
+
+  .top { position: sticky; top: 0; z-index: 5; background: var(--ink); color: #fff; display: flex; align-items: center; gap: 12px; padding: 12px 20px; }
+  .top h1 { font-size: 1.1rem; flex: 1; }
+  .top h1 span { background: var(--geel); color: var(--ink); border-radius: 4px; padding: 1px 6px; margin-left: 6px; font-size: .8rem; vertical-align: 2px; }
+  .top a, .top button { color: #fff; background: none; border: 1px solid #ffffff55; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: .9rem; cursor: pointer; text-decoration: none; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px; } }
+  .kolom { display: grid; gap: 20px; }
+  .kaart { background: var(--kaart); border: 1px solid var(--rand); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; }
+  .kaart > header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .hint { color: var(--zacht); font-size: .88rem; margin: 0; }
+
+  label { display: grid; gap: 4px; font-weight: 600; font-size: .92rem; }
+  input[type=text], input[type=password], input[type=number], input[type=time], input[type=datetime-local], textarea {
+    font: inherit; font-weight: 400; width: 100%; padding: 10px 12px; border: 1px solid var(--rand); border-radius: 10px; background: #fff;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .rij { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .rij > label { flex: 1 1 160px; }
+  .vink { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .vink input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+  button { font: inherit; cursor: pointer; }
+  .knop { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 600; background: var(--accent); color: #fff; }
+  .knop.licht { background: var(--accent-licht); color: var(--accent); }
+  .knop.klein { padding: 6px 10px; font-size: .85rem; }
+  .knop.gevaar { background: none; color: var(--rood); border: 1px solid #e6c9c3; }
+  .knop:disabled { opacity: .5; cursor: default; }
+
+  .keuzes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .keuze { border: 1.5px solid var(--rand); background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 600; }
+  .keuze[aria-pressed=true] { border-color: var(--accent); background: var(--accent-licht); color: var(--accent); }
+
+  /* voorbeeld van het scherm */
+  .lijst-voorbeeld { background: #e9e5dc; border-radius: 10px; padding: 14px; }
+  .frame { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; border: 10px solid #fff; box-shadow: 0 0 0 1px var(--rand), 0 6px 18px rgba(0,0,0,.12); background: #ebeae6; }
+  .frame iframe { position: absolute; left: 0; top: 0; width: 1200px; height: 900px; border: 0; transform-origin: 0 0; }
+
+  /* berichten */
+  .berichten { display: grid; gap: 10px; }
+  .groep { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--zacht); margin-top: 6px; }
+  .item { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--rand); border-radius: 12px; padding: 12px; }
+  .item.nu { border-color: var(--accent); background: #f6faf8; }
+  .item.afgelopen { opacity: .6; }
+  .item img { width: 48px; height: 60px; object-fit: cover; border-radius: 6px; flex: none; }
+  .item .tekst { flex: 1; min-width: 0; }
+  .item .tekst strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .item .wanneer { font-size: .85rem; color: var(--zacht); }
+  .item .acties { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .label { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 4px; padding: 1px 6px; margin-right: 4px; background: var(--geel); }
+  .leeg { color: var(--zacht); font-style: italic; margin: 0; }
+
+  fieldset { border: 1px solid var(--rand); border-radius: 12px; padding: 12px 14px; margin: 0; display: grid; gap: 10px; }
+  legend { font-weight: 600; font-size: .92rem; padding: 0 6px; }
+  .dagen { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dagen label { display: block; }
+  .dagen input { position: absolute; opacity: 0; pointer-events: none; }
+  .dagen span { display: inline-block; min-width: 44px; text-align: center; padding: 7px 0; border: 1.5px solid var(--rand); border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .dagen input:checked + span { border-color: var(--accent); background: var(--accent-licht); color: var(--accent); }
+  .dagen input:focus-visible + span { outline: 2px solid var(--accent); }
+
+  .fotokiezer { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .fotokiezer button { flex: none; width: 64px; height: 80px; border-radius: 8px; border: 2px solid var(--rand); padding: 0; background: #f1efea center/cover no-repeat; color: var(--zacht); font-size: .8rem; }
+  .fotokiezer button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .foto { border: 1px solid var(--rand); border-radius: 12px; overflow: hidden; display: grid; }
+  .foto img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #eee; }
+  .foto .onder { padding: 8px; display: grid; gap: 6px; }
+  .foto input[type=text] { padding: 6px 8px; font-size: .88rem; }
+  .foto .vink { font-size: .85rem; }
+  .upload { display: flex; align-items: center; justify-content: center; border: 2px dashed var(--rand); border-radius: 12px; min-height: 120px; color: var(--accent); font-weight: 600; cursor: pointer; text-align: center; padding: 10px; }
+  .upload input { display: none; }
+
+  .melding { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.25); z-index: 10; max-width: 90vw; }
+  .melding.fout { background: var(--rood); }
+
+  #login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+  #login form { width: min(380px, 100%); }
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <form class="kaart" id="loginForm">
+    <h1>Dagscherm</h1>
+    <p class="hint">Log in om berichten, foto's en de verblijfplaats te beheren.</p>
+    <label>Wachtwoord <input type="password" id="wachtwoord" autocomplete="current-password" required autofocus></label>
+    <button class="knop" type="submit">Inloggen</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="top">
+    <h1>Dagscherm <span>beheer</span></h1>
+    <a href="/" target="_blank" rel="noopener">Scherm openen</a>
+    <button id="uitloggen" type="button">Uitloggen</button>
+  </div>
+
+  <main>
+    <div class="kolom">
+      <section class="kaart">
+        <header><h2>Nu op het scherm</h2><button class="knop klein licht" id="voorbeeldTerug" type="button" hidden>Terug naar live</button></header>
+        <div class="lijst-voorbeeld"><div class="frame" id="frame"><iframe id="voorbeeld" src="/?preview=1" title="Voorbeeld van het scherm"></iframe></div></div>
+        <p class="hint" id="voorbeeldUitleg">Live: dit ziet hij of zij nu. Berichten en foto's wisselen elkaar af.</p>
+      </section>
+
+      <section class="kaart">
+        <header><h2>Waar ben je nu?</h2></header>
+        <p class="hint">Dit staat op het scherm als er geen gepland bericht is, en 's nachts onder de nachttekst.</p>
+        <div class="keuzes" id="locatieKeuzes"></div>
+        <label>Tekst op het scherm <input type="text" id="locTekst" maxlength="200"></label>
+        <label>Kleine tekst eronder <input type="text" id="locSub" maxlength="300" placeholder="(mag leeg)"></label>
+        <div><button class="knop" id="locOpslaan" type="button">Opslaan</button></div>
+      </section>
+
+      <section class="kaart">
+        <header><h2>Instellingen</h2></header>
+        <label class="vink"><input type="checkbox" id="nachtAan"> Donker nachtscherm</label>
+        <div class="rij">
+          <label>Nacht vanaf <input type="time" id="nachtVan"></label>
+          <label>tot <input type="time" id="nachtTot"></label>
+        </div>
+        <label>Tekst 's nachts <input type="text" id="nachtTekst" maxlength="200"></label>
+        <label class="vink"><input type="checkbox" id="klokTonen"> Klok tonen naast de datum</label>
+        <label class="vink"><input type="checkbox" id="fotosTonen"> Foto's tussendoor tonen</label>
+        <div class="rij">
+          <label>Bericht in beeld (sec.) <input type="number" id="berichtSeconden" min="5" max="3600"></label>
+          <label>Foto in beeld (sec.) <input type="number" id="fotoSeconden" min="5" max="3600"></label>
+        </div>
+        <div><button class="knop" id="instOpslaan" type="button">Opslaan</button></div>
+      </section>
+    </div>
+
+    <div class="kolom">
+      <section class="kaart" id="berichtKaart">
+        <header><h2 id="formTitel">Nieuw bericht</h2></header>
+        <label>Bericht
+          <textarea id="bTekst" maxlength="400" placeholder="Morgen komt je zoon Barnier bij je."></textarea>
+        </label>
+        <p class="hint">Tip: zet een woord tussen **twee sterretjes** om het dik te maken, bijvoorbeeld **Morgen**.</p>
+        <label>Kleine tekst eronder <input type="text" id="bSub" maxlength="300" placeholder="Daar ga je naartoe met de lift. (mag leeg)"></label>
+        <div>
+          <div style="font-weight:600;font-size:.92rem;margin-bottom:6px">Foto bij het bericht</div>
+          <div class="fotokiezer" id="fotoKiezer"></div>
+        </div>
+        <fieldset>
+          <legend>Wanneer tonen?</legend>
+          <div class="keuzes" id="wanneerKeuzes">
+            <button type="button" class="keuze" data-type="eenmalig">Op een bepaald moment</button>
+            <button type="button" class="keuze" data-type="dagelijks">Vaste tijden</button>
+            <button type="button" class="keuze" data-type="altijd">Altijd (geruststellend)</button>
+          </div>
+          <div id="wEenmalig">
+            <div class="keuzes" style="margin-bottom:10px">
+              <button type="button" class="knop klein licht" data-snel="vandaag">Rest van vandaag</button>
+              <button type="button" class="knop klein licht" data-snel="morgen">Morgen</button>
+              <button type="button" class="knop klein licht" data-snel="tweedagen">Vandaag + morgen</button>
+            </div>
+            <div class="rij">
+              <label>Van <input type="datetime-local" id="eVan"></label>
+              <label>Tot <input type="datetime-local" id="eTot"></label>
+            </div>
+          </div>
+          <div id="wDagelijks">
+            <div class="dagen" id="dagen"></div>
+            <div class="rij" style="margin-top:10px">
+              <label>Van <input type="time" id="dVan" value="17:00"></label>
+              <label>Tot <input type="time" id="dTot" value="18:30"></label>
+            </div>
+          </div>
+          <p class="hint" id="wAltijd">Wisselt af met de verblijfplaats, zolang er geen gepland bericht is. Handig voor "Alles is goed" of "We houden van je".</p>
+        </fieldset>
+        <div class="rij">
+          <button class="knop" id="bOpslaan" type="button">Bericht plaatsen</button>
+          <button class="knop licht" id="bVoorbeeld" type="button">Voorbeeld</button>
+          <button class="knop licht" id="bAnnuleren" type="button" hidden>Annuleren</button>
+        </div>
+      </section>
+
+      <section class="kaart">
+        <header><h2>Berichten</h2></header>
+        <div class="berichten" id="berichten"></div>
+      </section>
+
+      <section class="kaart">
+        <header><h2>Foto's</h2></header>
+        <p class="hint">Foto's met een vinkje komen tussendoor groot in beeld. Een foto kan ook bij een bericht staan.</p>
+        <div class="fotos" id="fotos"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="melding" id="melding" hidden></div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const DAGEN_KORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+const MAANDEN_KORT = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const LOCATIES = {
+  thuis: { naam: 'Thuis', tekst: 'Je bent thuis.', sub: 'Alles is goed.' },
+  verzorgingstehuis: { naam: 'Verzorgingstehuis', tekst: 'Je bent in het verzorgingstehuis.', sub: 'Hier wordt goed voor je gezorgd.' },
+  ziekenhuis: { naam: 'Ziekenhuis', tekst: 'Je bent in het ziekenhuis.', sub: 'De dokters en verpleging zorgen goed voor je.' },
+  logeren: { naam: 'Logeren', tekst: 'Je bent op bezoek bij familie.', sub: 'Straks ga je weer naar huis.' },
+  anders: { naam: 'Anders…', tekst: '', sub: '' },
+};
+
+let data = null;
+let bewerkId = null;
+let gekozenFoto = null;
+let wanneerType = 'eenmalig';
+let locSoort = 'thuis';
+
+// ---------- algemeen ----------
+
+function melding(tekst, isFout = false) {
+  const el = $('melding');
+  el.textContent = tekst;
+  el.className = 'melding' + (isFout ? ' fout' : '');
+  el.hidden = false;
+  clearTimeout(melding.t);
+  melding.t = setTimeout(() => (el.hidden = true), isFout ? 5000 : 2500);
+}
+
+async function api(methode, url, body) {
+  const r = await fetch(url, {
+    method: methode,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== '/api/inloggen') { toonLogin(); throw new Error('Log opnieuw in.'); }
+  if (!r.ok) throw new Error(d.fout || 'Er ging iets mis.');
+  return d;
+}
+
+async function actie(fn, succes) {
+  try {
+    const d = await fn();
+    if (d && d.versie) { data = d; tekenAlles(); ververs(); }
+    if (succes) melding(succes);
+    return d;
+  } catch (e) { melding(e.message, true); }
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const opmaak = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const pad = (n) => String(n).padStart(2, '0');
+const lokaalString = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const lokaal = (s) => new Date(s);
+const minuten = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+
+// ---------- inloggen ----------
+
+function toonLogin() { $('app').hidden = true; $('login').hidden = false; $('wachtwoord').focus(); }
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('POST', '/api/inloggen', { wachtwoord: $('wachtwoord').value });
+    $('wachtwoord').value = '';
+    await start();
+  } catch (err) { melding(err.message, true); }
+});
+$('uitloggen').addEventListener('click', async () => { await api('POST', '/api/uitloggen'); toonLogin(); });
+
+async function start() {
+  try { data = await api('GET', '/api/beheer'); } catch { return; }
+  $('login').hidden = true;
+  $('app').hidden = false;
+  locSoort = data.locatie.soort in LOCATIES ? data.locatie.soort : 'anders';
+  $('locTekst').value = data.locatie.tekst;
+  $('locSub').value = data.locatie.sub;
+  vulInstellingen();
+  resetFormulier();
+  tekenAlles();
+  schaalVoorbeeld();
+}
+
+// ---------- voorbeeld ----------
+
+function schaalVoorbeeld() {
+  const f = $('frame');
+  $('voorbeeld').style.transform = `scale(${f.clientWidth / 1200})`;
+}
+new ResizeObserver(schaalVoorbeeld).observe($('frame'));
+function ververs() { try { $('voorbeeld').contentWindow.herlaad(); } catch {} }
+function voorbeeld(src, uitleg) {
+  $('voorbeeld').src = src;
+  $('voorbeeldUitleg').textContent = uitleg;
+  $('voorbeeldTerug').hidden = false;
+  $('frame').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('voorbeeldTerug').addEventListener('click', () => {
+  $('voorbeeld').src = '/?preview=1';
+  $('voorbeeldUitleg').textContent = 'Live: dit ziet hij of zij nu. Berichten en foto\'s wisselen elkaar af.';
+  $('voorbeeldTerug').hidden = true;
+});
+
+// ---------- verblijfplaats ----------
+
+function tekenLocatie() {
+  $('locatieKeuzes').innerHTML = Object.entries(LOCATIES)
+    .map(([k, v]) => `<button type="button" class="keuze" data-soort="${k}" aria-pressed="${k === locSoort}">${v.naam}</button>`).join('');
+}
+$('locatieKeuzes').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-soort]')?.dataset.soort;
+  if (!k) return;
+  locSoort = k;
+  if (k !== 'anders') { $('locTekst').value = LOCATIES[k].tekst; $('locSub').value = LOCATIES[k].sub; }
+  else $('locTekst').focus();
+  tekenLocatie();
+});
+$('locOpslaan').addEventListener('click', () =>
+  actie(() => api('PUT', '/api/locatie', { soort: locSoort, tekst: $('locTekst').value, sub: $('locSub').value }), 'Verblijfplaats opgeslagen'));
+
+// ---------- instellingen ----------
+
+function vulInstellingen() {
+  const i = data.instellingen;
+  for (const k of ['nachtAan', 'klokTonen', 'fotosTonen']) $(k).checked = i[k];
+  for (const k of ['nachtVan', 'nachtTot', 'nachtTekst', 'berichtSeconden', 'fotoSeconden']) $(k).value = i[k];
+}
+$('instOpslaan').addEventListener('click', () => actie(() => api('PUT', '/api/instellingen', {
+  nachtAan: $('nachtAan').checked, klokTonen: $('klokTonen').checked, fotosTonen: $('fotosTonen').checked,
+  nachtVan: $('nachtVan').value, nachtTot: $('nachtTot').value, nachtTekst: $('nachtTekst').value,
+  berichtSeconden: Number($('berichtSeconden').value), fotoSeconden: Number($('fotoSeconden').value),
+}), 'Instellingen opgeslagen'));
+
+// ---------- bericht-formulier ----------
+
+$('dagen').innerHTML = [1, 2, 3, 4, 5, 6, 0]
+  .map((d) => `<label><input type="checkbox" value="${d}" checked><span>${DAGEN_KORT[d]}</span></label>`).join('');
+
+function zetWanneer(type) {
+  wanneerType = type;
+  for (const b of $('wanneerKeuzes').children) b.setAttribute('aria-pressed', b.dataset.type === type);
+  $('wEenmalig').hidden = type !== 'eenmalig';
+  $('wDagelijks').hidden = type !== 'dagelijks';
+  $('wAltijd').hidden = type !== 'altijd';
+}
+$('wanneerKeuzes').addEventListener('click', (e) => { const t = e.target.closest('[data-type]')?.dataset.type; if (t) zetWanneer(t); });
+
+function snel(soort) {
+  const nu = new Date(); nu.setSeconds(0, 0);
+  const vandaag = new Date(nu); vandaag.setHours(0, 0, 0, 0);
+  const dag = (n, u = 0) => { const d = new Date(vandaag); d.setDate(d.getDate() + n); d.setHours(u); return d; };
+  const [van, tot] = soort === 'morgen' ? [dag(1), dag(2)] : soort === 'tweedagen' ? [nu, dag(2)] : [nu, dag(1)];
+  $('eVan').value = lokaalString(van);
+  $('eTot').value = lokaalString(tot);
+}
+document.querySelectorAll('[data-snel]').forEach((b) => b.addEventListener('click', () => snel(b.dataset.snel)));
+
+function tekenFotoKiezer() {
+  $('fotoKiezer').innerHTML = `<button type="button" data-foto="" aria-pressed="${!gekozenFoto}">Geen</button>` +
+    data.fotos.map((f) => `<button type="button" data-foto="${f.id}" aria-pressed="${f.id === gekozenFoto}" title="${esc(f.bijschrift)}" style="background-image:url(/fotos/${f.id}.jpg)"></button>`).join('') +
+    `<label class="upload" style="min-height:0;width:64px;height:80px;flex:none;font-size:.8rem;padding:4px" title="Nieuwe foto uploaden">+ foto<input type="file" accept="image/*" id="kiezerUpload"></label>`;
+  $('kiezerUpload').addEventListener('change', async (e) => {
+    const bestand = e.target.files[0];
+    if (!bestand) return;
+    const d = await uploadFoto(bestand, false);
+    if (d?.nieuweFoto) { gekozenFoto = d.nieuweFoto; tekenFotoKiezer(); }
+  });
+}
+$('fotoKiezer').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-foto]');
+  if (!b) return;
+  gekozenFoto = b.dataset.foto || null;
+  tekenFotoKiezer();
+});
+
+function formulierWaarde() {
+  const w = { type: wanneerType };
+  if (wanneerType === 'eenmalig') { w.van = $('eVan').value; w.tot = $('eTot').value; }
+  if (wanneerType === 'dagelijks') {
+    w.dagen = [...$('dagen').querySelectorAll('input:checked')].map((i) => Number(i.value));
+    w.van = $('dVan').value; w.tot = $('dTot').value;
+  }
+  return { tekst: $('bTekst').value, sub: $('bSub').value, fotoId: gekozenFoto, wanneer: w };
+}
+
+function resetFormulier() {
+  bewerkId = null;
+  gekozenFoto = null;
+  $('bTekst').value = ''; $('bSub').value = '';
+  $('formTitel').textContent = 'Nieuw bericht';
+  $('bOpslaan').textContent = 'Bericht plaatsen';
+  $('bAnnuleren').hidden = true;
+  $('dagen').querySelectorAll('input').forEach((i) => (i.checked = true));
+  snel('vandaag');
+  zetWanneer('eenmalig');
+  tekenFotoKiezer();
+}
+
+function bewerk(id) {
+  const b = data.berichten.find((x) => x.id === id);
+  if (!b) return;
+  bewerkId = id;
+  gekozenFoto = b.fotoId;
+  $('bTekst').value = b.tekst; $('bSub').value = b.sub || '';
+  const w = b.wanneer;
+  if (w.type === 'eenmalig') { $('eVan').value = w.van; $('eTot').value = w.tot; }
+  if (w.type === 'dagelijks') {
+    $('dVan').value = w.van; $('dTot').value = w.tot;
+    $('dagen').querySelectorAll('input').forEach((i) => (i.checked = w.dagen.includes(Number(i.value))));
+  }
+  zetWanneer(w.type);
+  tekenFotoKiezer();
+  $('formTitel').textContent = 'Bericht aanpassen';
+  $('bOpslaan').textContent = 'Wijziging opslaan';
+  $('bAnnuleren').hidden = false;
+  $('berichtKaart').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('bTekst').focus();
+}
+
+$('bAnnuleren').addEventListener('click', resetFormulier);
+$('bOpslaan').addEventListener('click', async () => {
+  const waarde = formulierWaarde();
+  const d = await actie(() => bewerkId ? api('PUT', `/api/berichten/${bewerkId}`, waarde) : api('POST', '/api/berichten', waarde),
+    bewerkId ? 'Bericht aangepast' : 'Bericht geplaatst');
+  if (d) resetFormulier();
+});
+
+// Voorbeeld van wat nog niet is opgeslagen: tijdelijk tekenen in het voorbeeldscherm.
+$('bVoorbeeld').addEventListener('click', () => {
+  const w = formulierWaarde();
+  if (!w.tekst.trim()) return melding('Typ eerst een bericht.', true);
+  const frame = $('voorbeeld');
+  frame.addEventListener('load', function eenmaal() {
+    frame.removeEventListener('load', eenmaal);
+    frame.contentWindow.toonVoorbeeld({ tekst: w.tekst, sub: w.sub, fotoId: w.fotoId });
+  });
+  voorbeeld(`/?preview=1&concept=${Date.now()}`, 'Voorbeeld van je bericht (nog niet geplaatst).');
+});
+
+// ---------- berichtenlijst ----------
+
+function status(b, t = new Date()) {
+  const w = b.wanneer;
+  if (w.type === 'altijd') return 'altijd';
+  if (w.type === 'eenmalig') return t < lokaal(w.van) ? 'gepland' : t >= lokaal(w.tot) ? 'afgelopen' : 'nu';
+  const m = t.getHours() * 60 + t.getMinutes(), a = minuten(w.van), e = minuten(w.tot), d = t.getDay();
+  const aan = a < e ? w.dagen.includes(d) && m >= a && m < e : (w.dagen.includes(d) && m >= a) || (w.dagen.includes((d + 6) % 7) && m < e);
+  return aan ? 'nu' : 'vast';
+}
+
+function beschrijf(w) {
+  if (w.type === 'altijd') return 'Altijd, afwisselend met de verblijfplaats';
+  if (w.type === 'dagelijks') {
+    const dagen = w.dagen.length === 7 ? 'Elke dag' : [1, 2, 3, 4, 5, 6, 0].filter((d) => w.dagen.includes(d)).map((d) => DAGEN_KORT[d]).join(', ');
+    return `${dagen}, ${w.van}–${w.tot}`;
+  }
+  const v = lokaal(w.van), t = lokaal(w.tot);
+  const datum = (d) => `${DAGEN_KORT[d.getDay()]} ${d.getDate()} ${MAANDEN_KORT[d.getMonth()]}`;
+  const tijd = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const eindeDag = new Date(t - 1);
+  if (tijd(v) === '00:00' && tijd(t) === '00:00') {
+    return datum(v) === datum(eindeDag) ? `${datum(v)}, hele dag` : `${datum(v)} t/m ${datum(eindeDag)}`;
+  }
+  return datum(v) === datum(t) ? `${datum(v)}, ${tijd(v)}–${tijd(t)}` : `${datum(v)} ${tijd(v)} – ${datum(t)} ${tijd(t)}`;
+}
+
+function tekenBerichten() {
+  const groepen = { nu: 'Nu actief', gepland: 'Gepland', vast: 'Vaste tijden', altijd: 'Altijd', afgelopen: 'Afgelopen' };
+  const perGroep = {};
+  for (const b of data.berichten) (perGroep[status(b)] ||= []).push(b);
+  perGroep.gepland?.sort((a, b) => a.wanneer.van.localeCompare(b.wanneer.van));
+  perGroep.afgelopen?.sort((a, b) => b.wanneer.tot.localeCompare(a.wanneer.tot));
+
+  const html = Object.entries(groepen).filter(([k]) => perGroep[k]?.length).map(([k, titel]) =>
+    `<div class="groep">${titel}</div>` + perGroep[k].map((b) => `
+      <div class="item ${k}">
+        ${b.fotoId ? `<img src="/fotos/${b.fotoId}.jpg" alt="">` : ''}
+        <div class="tekst">
+          <strong>${opmaak(b.tekst)}</strong>
+          ${b.sub ? `<div class="wanneer">${esc(b.sub)}</div>` : ''}
+          <div class="wanneer">${k === 'nu' ? '<span class="label">nu</span>' : ''}${esc(beschrijf(b.wanneer))}</div>
+        </div>
+        <div class="acties">
+          <button class="knop klein licht" data-bewerk="${b.id}">Aanpassen</button>
+          <button class="knop klein licht" data-toon="${b.id}">Voorbeeld</button>
+          <button class="knop klein gevaar" data-weg="${b.id}">Verwijderen</button>
+        </div>
+      </div>`).join('')).join('');
+  $('berichten').innerHTML = html || '<p class="leeg">Nog geen berichten. Het scherm toont nu de verblijfplaats.</p>';
+}
+
+$('berichten').addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.bewerk) bewerk(t.dataset.bewerk);
+  if (t.dataset.toon) voorbeeld(`/?preview=1&bericht=${t.dataset.toon}`, 'Voorbeeld van dit bericht.');
+  if (t.dataset.weg && confirm('Dit bericht verwijderen?')) {
+    actie(() => api('DELETE', `/api/berichten/${t.dataset.weg}`), 'Bericht verwijderd');
+    if (bewerkId === t.dataset.weg) resetFormulier();
+  }
+});
+
+// ---------- foto's ----------
+
+function verklein(bestand, max = 1920) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(bestand);
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s);
+      c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.86));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`"${bestand.name}" kan niet worden gelezen. Probeer een JPEG of PNG.`)); };
+    img.src = url;
+  });
+}
+
+async function uploadFoto(bestand, inDia = true) {
+  melding(`Foto uploaden…`);
+  return actie(async () => api('POST', '/api/fotos', { data: await verklein(bestand), bijschrift: '', inDia }), 'Foto toegevoegd');
+}
+
+function tekenFotos() {
+  $('fotos').innerHTML = `<label class="upload">+ Foto's toevoegen<input type="file" accept="image/*" multiple id="fotoUpload"></label>` +
+    data.fotos.slice().reverse().map((f) => `
+      <div class="foto">
+        <img src="/fotos/${f.id}.jpg" alt="" loading="lazy">
+        <div class="onder">
+          <input type="text" value="${esc(f.bijschrift)}" placeholder="Bijschrift (bijv. Kerst 1998)" data-bijschrift="${f.id}" maxlength="200">
+          <label class="vink"><input type="checkbox" data-dia="${f.id}" ${f.inDia ? 'checked' : ''}> Tussendoor tonen</label>
+          <button class="knop klein gevaar" data-fotoweg="${f.id}">Verwijderen</button>
+        </div>
+      </div>`).join('');
+  $('fotoUpload').addEventListener('change', async (e) => {
+    for (const f of [...e.target.files]) await uploadFoto(f);
+  });
+}
+
+$('fotos').addEventListener('change', (e) => {
+  const id = e.target.dataset.bijschrift || e.target.dataset.dia;
+  if (!id) return;
+  const body = e.target.dataset.dia ? { inDia: e.target.checked } : { bijschrift: e.target.value };
+  actie(() => api('PUT', `/api/fotos/${id}`, body), 'Opgeslagen');
+});
+$('fotos').addEventListener('click', (e) => {
+  const id = e.target.dataset.fotoweg;
+  if (id && confirm('Deze foto verwijderen? Hij verdwijnt ook bij berichten waar hij bij staat.')) {
+    if (gekozenFoto === id) gekozenFoto = null;
+    actie(() => api('DELETE', `/api/fotos/${id}`), 'Foto verwijderd');
+  }
+});
+
+function tekenAlles() {
+  tekenLocatie();
+  tekenBerichten();
+  tekenFotos();
+  tekenFotoKiezer();
+}
+
+setInterval(() => data && tekenBerichten(), 60e3); // status "nu / gepland" bijwerken
+start();
+</script>
+</body>
+</html>

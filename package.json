@@ -1,0 +1,13 @@
+{
+  "name": "dagscherm",
+  "version": "1.0.0",
+  "description": "Een simpel, rustig scherm voor iemand met dementie, met een beheerportaal voor de familie.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
